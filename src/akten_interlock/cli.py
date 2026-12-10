@@ -56,7 +56,20 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument(
         "--ohne-auth-im-netz",
         action="store_true",
-        help="Erlaubt HTTP auf einer Nicht-Loopback-Adresse ohne Authentifizierung (nur Test)",
+        help=(
+            "Erlaubt HTTP auf einer Nicht-Loopback-Adresse ohne Authentifizierung. Nur hinter "
+            "einer Netzgrenze, die den Zugriff selbst beschränkt (z. B. Kubernetes-NetworkPolicy), "
+            "oder zum Testen"
+        ),
+    )
+    p.add_argument(
+        "--erlaubte-hosts",
+        default="",
+        help=(
+            "Kommagetrennte Host-Header, die der Server annimmt, z. B. "
+            "'akten-interlock.akten.svc.cluster.local:8765'. Alle anderen bekommen 421 "
+            "(Schutz gegen DNS-Rebinding und falsch geroutete Anfragen)"
+        ),
     )
 
     a = ap.parse_args(argv)
@@ -132,7 +145,16 @@ def _mcp(a: argparse.Namespace) -> int:
     if a.transport == "stdio":
         server.run()
     else:
-        server.run("streamable-http", host=a.host, port=a.port)
+        hosts = [h.strip() for h in a.erlaubte_hosts.split(",") if h.strip()]
+        if hosts:
+            from mcp.server.transport_security import TransportSecuritySettings
+
+            sicherheit = TransportSecuritySettings(
+                enable_dns_rebinding_protection=True, allowed_hosts=hosts, allowed_origins=[]
+            )
+            server.run("streamable-http", host=a.host, port=a.port, transport_security=sicherheit)
+        else:
+            server.run("streamable-http", host=a.host, port=a.port)
     return 0
 
 

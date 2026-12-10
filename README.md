@@ -152,7 +152,10 @@ Gateway eine Audit-Spur.
 
 Der Server prüft noch keine Tokens. HTTP lauscht deshalb nur auf Loopback; eine andere
 Adresse verweigert der Start ohne `--ohne-auth-im-netz`. Für einen echten Betrieb gehört er
-hinter ein Gateway mit Authentifizierung. Die Feldnamen für die Anbindung in F13
+hinter ein Gateway mit Authentifizierung oder hinter eine Netzgrenze, die den Zugriff selbst
+beschränkt. Ein Beispiel für Letzteres, clusterintern auf STACKIT Kubernetes Engine mit
+NetworkPolicy und Host-Prüfung (`--erlaubte-hosts`), liegt in
+[`deploy/stackit/`](deploy/stackit/README.md). Die Feldnamen für die Anbindung in F13
 (`configs/tenants/<id>/tenant.yml`) stehen in F13s `docs/entwicklung/konfiguration.md`; sie
 sind hier nicht nachgebildet.
 

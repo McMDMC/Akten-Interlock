@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: akten-interlock
+spec:
+  # Genau eine Instanz: Audit-Kette und Sperrzustand sind Dateien mit einem Schreiber.
+  # Zwei Pods würden die Hash-Kette verzweigen und Lockout/Not-Halt nicht teilen.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: akten-interlock
+  template:
+    metadata:
+      labels:
+        app: akten-interlock
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: akten-interlock
+          image: akten-interlock
+          args:
+            - mcp
+            - --akten=/config/akten.json
+            - --rolle=posteingang
+            - --audit=/daten/audit.jsonl
+            - --state=/daten/state.json
+            - --transport=streamable-http
+            - --host=0.0.0.0
+            - --port=8765
+            # Keine Token-Prüfung im Server. Zugriff beschränkt die NetworkPolicy.
+            - --ohne-auth-im-netz
+            # Nur Anfragen an den Service-Namen annehmen, alles andere bekommt 421.
+            - --erlaubte-hosts=akten-interlock.akten.svc.cluster.local:8765,akten-interlock.akten.svc:8765,akten-interlock.akten:8765
+          env:
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+          ports:
+            - name: mcp
+              containerPort: 8765
+          readinessProbe:
+            tcpSocket:
+              port: mcp
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: mcp
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: akten
+              mountPath: /config
+              readOnly: true
+            - name: daten
+              mountPath: /daten
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: akten
+          configMap:
+            name: akten-interlock-akten
+        - name: daten
+          persistentVolumeClaim:
+            claimName: akten-interlock-daten
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi

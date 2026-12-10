@@ -1,0 +1,13 @@
+# Nur clusterintern. Kein LoadBalancer, kein Ingress.
+apiVersion: v1
+kind: Service
+metadata:
+  name: akten-interlock
+spec:
+  type: ClusterIP
+  selector:
+    app: akten-interlock
+  ports:
+    - name: mcp
+      port: 8765
+      targetPort: mcp
