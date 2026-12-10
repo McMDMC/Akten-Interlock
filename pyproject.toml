@@ -12,8 +12,9 @@ license = { text = "Apache-2.0" }
 authors = [{ name = "McMDMC" }]
 keywords = ["govtech", "e-akte", "sgb-ix", "datenschutz", "poka-yoke", "interlock"]
 dependencies = [
-  # Prüfkern. Gepinnt auf einen Commit, weil das Paket nicht auf PyPI liegt.
-  "agent-interlock @ git+https://github.com/McMDMC/agent-interlock@c42800f5168520a1d7548d7f88875f16feb84b32",
+  # Prüfkern. Auf PyPI als mcm-agent-interlock (Importname agent_interlock).
+  # 1.x garantiert stabiles Policy- und Audit-Format, daher < 2.
+  "mcm-agent-interlock>=1.0.1,<2",
 ]
 
 [project.optional-dependencies]
@@ -24,9 +25,6 @@ dev = ["pytest>=8", "anyio>=4", "ruff>=0.6", "mypy>=1.10", "pypdf>=4"]
 
 [project.scripts]
 akten-interlock = "akten_interlock.cli:main"
-
-[tool.hatch.metadata]
-allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/akten_interlock"]

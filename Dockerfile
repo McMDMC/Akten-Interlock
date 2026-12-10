@@ -3,7 +3,7 @@ FROM python:3.13-slim
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      git ghostscript tesseract-ocr tesseract-ocr-deu qpdf pngquant unpaper \
+      ghostscript tesseract-ocr tesseract-ocr-deu qpdf pngquant unpaper \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

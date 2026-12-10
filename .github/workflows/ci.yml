@@ -13,6 +13,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: sudo apt-get update && sudo apt-get install -y ocrmypdf tesseract-ocr-deu ghostscript
       - run: pip install -e ".[dev,pdf,foto,mcp]"
+      - run: interlock validate src/akten_interlock/policies/akte.toml
       - run: ruff check . && ruff format --check .
       - run: python -m mypy src
       - run: pytest -q
