@@ -9,7 +9,8 @@ RUN apt-get update \
 WORKDIR /app
 COPY pyproject.toml README.md LICENSE ./
 COPY src ./src
-RUN pip install --no-cache-dir ".[pdf,foto]"
+# mcp: für `akten-interlock mcp` (z. B. Deployment unter deploy/stackit).
+RUN pip install --no-cache-dir ".[pdf,foto,mcp]"
 
 # Kein root im Betrieb.
 RUN useradd --create-home --uid 10001 akte

@@ -269,3 +269,35 @@ def test_cli_verweigert_http_im_netz_ohne_auth(
 def test_cli_akten_fehlen(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["mcp", "--akten", str(tmp_path / "fehlt.json")]) == 1
     assert "nicht geladen" in capsys.readouterr().out
+
+
+def _run_abfangen(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+    aufruf: dict[str, Any] = {}
+
+    def fake_run(self: Any, transport: str = "stdio", **kwargs: Any) -> None:
+        aufruf.update(kwargs, transport=transport)
+
+    monkeypatch.setattr(mcp_server.MCPServer, "run", fake_run)
+    return aufruf
+
+
+def test_cli_erlaubte_hosts_aktiviert_hostpruefung(monkeypatch: pytest.MonkeyPatch) -> None:
+    aufruf = _run_abfangen(monkeypatch)
+    args = ["mcp", "--akten", "beispiel/akten.json", "--transport", "streamable-http"]
+    hosts = "akten-interlock.akten.svc.cluster.local:8765, akten-interlock.akten.svc:8765"
+    assert main([*args, "--host", "0.0.0.0", "--ohne-auth-im-netz", "--erlaubte-hosts", hosts]) == 0
+    sicherheit = aufruf["transport_security"]
+    assert sicherheit.enable_dns_rebinding_protection
+    assert sicherheit.allowed_hosts == [
+        "akten-interlock.akten.svc.cluster.local:8765",
+        "akten-interlock.akten.svc:8765",
+    ]
+    assert sicherheit.allowed_origins == []
+
+
+def test_cli_ohne_erlaubte_hosts_unveraendert(monkeypatch: pytest.MonkeyPatch) -> None:
+    aufruf = _run_abfangen(monkeypatch)
+    args = ["mcp", "--akten", "beispiel/akten.json", "--transport", "streamable-http"]
+    assert main(args) == 0
+    assert "transport_security" not in aufruf
+    assert aufruf["host"] == "127.0.0.1"

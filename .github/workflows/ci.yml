@@ -18,3 +18,17 @@ jobs:
       - run: python -m mypy src
       - run: pytest -q
       - run: akten-interlock demo
+
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Beispielakten im Deployment entsprechen beispiel/akten.json
+        run: cmp beispiel/akten.json deploy/stackit/akten.json
+      - name: Kustomize baut die SKE-Manifeste
+        run: kubectl kustomize deploy/stackit
+      - name: Image baut und enthält den MCP-Server
+        run: |
+          docker build -t akten-interlock:ci .
+          docker run --rm akten-interlock:ci demo
+          docker run --rm akten-interlock:ci mcp --help

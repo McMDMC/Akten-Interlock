@@ -1,0 +1,11 @@
+# Audit-Protokoll (hash-verkettet) und Sperrzustand (Lockout, Not-Halt) müssen einen
+# Neustart überleben. Ohne storageClassName nimmt SKE die Standard-StorageClass.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: akten-interlock-daten
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi

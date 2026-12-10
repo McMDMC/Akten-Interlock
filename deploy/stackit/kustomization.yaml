@@ -1,0 +1,34 @@
+# akten-interlock als clusterinterner MCP-Dienst auf STACKIT Kubernetes Engine (SKE).
+#
+#   kubectl apply -k deploy/stackit
+#
+# Image vorher in die STACKIT Container Registry schieben und hier eintragen.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: akten
+
+resources:
+  - namespace.yaml
+  - pvc.yaml
+  - deployment.yaml
+  - service.yaml
+  - networkpolicy.yaml
+
+configMapGenerator:
+  # Synthetische Beispielakten, Kopie von beispiel/akten.json (kustomize liest nur
+  # Dateien unterhalb dieses Ordners; die CI prüft, dass beide gleich sind).
+  # Für echte Daten durch eine eigene Quelle ersetzen.
+  - name: akten-interlock-akten
+    files:
+      - akten.json
+
+images:
+  - name: akten-interlock
+    newName: registry.onstackit.cloud/PROJEKT/akten-interlock
+    newTag: "0.2.0"
+
+labels:
+  - pairs:
+      app.kubernetes.io/name: akten-interlock
+      app.kubernetes.io/part-of: akten-interlock
+    includeSelectors: false
